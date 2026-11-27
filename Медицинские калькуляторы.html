@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Медицинские калькуляторы</title>
+<style>
+:root{
+  --bg:#f4f2ee; --card:#ffffff; --text:#1c1c1b; --muted:#6b6a66;
+  --line:#e4e1da; --accent:#6c4ff0; --accent-soft:#efeaff;
+  --good:#2e7d32; --good-soft:#e6f2e7; --warn:#b26a00; --warn-soft:#fdf0dd;
+  --bad:#c62828; --bad-soft:#fbe9e9; --chip:#f1efe9;
+}
+[data-theme="dark"]{
+  --bg:#171716; --card:#212120; --text:#f0efec; --muted:#9b9a94;
+  --line:#2e2e2c; --accent:#9c86ff; --accent-soft:#2a2545;
+  --good:#66bb6a; --good-soft:#1f2d20; --warn:#ffb74d; --warn-soft:#33261a;
+  --bad:#ef5350; --bad-soft:#331d1d; --chip:#2a2a28;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --bg:#171716; --card:#212120; --text:#f0efec; --muted:#9b9a94;
+    --line:#2e2e2c; --accent:#9c86ff; --accent-soft:#2a2545;
+    --good:#66bb6a; --good-soft:#1f2d20; --warn:#ffb74d; --warn-soft:#33261a;
+    --bad:#ef5350; --bad-soft:#331d1d; --chip:#2a2a28;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px}
+header.app{padding:20px 0 4px}
+header.app h1{font-size:26px;margin:0 0 4px}
+header.app p{margin:0;color:var(--muted);font-size:15px}
+.searchbox{position:relative;margin:16px 0 8px}
+.searchbox input{
+  width:100%;padding:12px 44px 12px 14px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--text);font-size:16px;outline:none;
+}
+.searchbox input:focus{border-color:var(--accent)}
+.searchbox .clear{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:none;background:var(--chip);color:var(--muted);width:32px;height:32px;
+  border-radius:50%;font-size:16px;cursor:pointer;display:none;
+}
+.searchbox.has .clear{display:block}
+.grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+a.mcard{
+  display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;text-decoration:none;color:var(--text);
+}
+a.mcard:active{border-color:var(--accent)}
+.mt{font-weight:700;font-size:17px;margin-bottom:4px}
+.md{color:var(--muted);font-size:14px;margin-bottom:8px}
+.mo{color:var(--accent);font-size:14px;font-weight:600}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+footer.app{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}
+footer.app b{color:var(--text);font-weight:600}
+.page.hide,#main.hide{display:none}
+.top{margin:8px 0 4px}
+.back{
+  display:inline-block;color:var(--accent);text-decoration:none;font-size:14px;
+  font-weight:600;margin-bottom:8px;
+}
+h1{font-size:23px;margin:4px 0 6px}
+.desc{color:var(--muted);font-size:14px;margin:0 0 8px}
+.grp{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  margin:12px 0;overflow:hidden;
+}
+.grp summary{
+  padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;list-style:none;
+  outline:none;
+}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::after{content:"▾";float:right;color:var(--muted);transition:.15s}
+.grp:not([open]) summary::after{transform:rotate(-90deg)}
+.gbody{padding:4px 16px 14px}
+.row{margin:14px 0}
+.rowtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.lbl{font-size:14px;font-weight:600}
+.numwrap{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:3px 6px}
+.stp{
+  border:none;background:var(--card);color:var(--text);width:30px;height:30px;
+  border-radius:8px;font-size:17px;font-weight:700;cursor:pointer;line-height:1;
+}
+.num{
+  width:64px;border:none;background:transparent;color:var(--text);font-size:15px;
+  font-weight:700;text-align:center;outline:none;
+}
+.unit{color:var(--muted);font-size:13px;min-width:20px}
+.rng{width:100%;accent-color:var(--accent);height:28px;margin:0}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:0 2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{
+  border:1px solid var(--line);background:var(--card);color:var(--text);
+  padding:9px 14px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;
+}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card.big{grid-column:1 / -1;background:var(--accent-soft);border-color:transparent}
+.cv{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.card.big .cv{font-size:38px}
+.cu{font-size:14px;font-weight:600;color:var(--muted);margin-left:6px}
+.cl{color:var(--muted);font-size:13px;margin-top:4px}
+.bar{position:relative;margin:10px 0 26px;height:12px}
+.bseg{display:flex;height:12px;border-radius:6px;overflow:hidden}
+.bseg span{display:block;height:100%}
+.bptr{
+  position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;
+  background:var(--text);margin-left:-2px;transition:left .1s;
+}
+.blbl{position:relative;height:18px;margin-top:6px}
+.blbl i{position:absolute;font-style:normal;color:var(--muted);font-size:11px;transform:translateX(-50%)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{
+  border:1px dashed var(--line);background:transparent;color:var(--text);
+  padding:7px 12px;border-radius:10px;font-size:13px;cursor:pointer;
+}
+.note{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:12px 16px;color:var(--muted);font-size:13px;margin:16px 0;
+}
+.warnbox{
+  background:var(--warn-soft);border-radius:12px;padding:10px 14px;
+  font-size:14px;margin:10px 0;color:var(--text);
+}
+.errbox{
+  background:var(--bad-soft);border-radius:12px;padding:10px 14px;
+  font-size:14px;margin:10px 0;color:var(--text);
+}
+.okbox{
+  background:var(--good-soft);border-radius:12px;padding:10px 14px;
+  font-size:14px;margin:10px 0;color:var(--text);
+}
+.formula{
+  background:var(--chip);border-radius:12px;padding:10px 14px;
+  font-size:14px;margin:10px 0;font-variant-numeric:tabular-nums;
+}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.tbl th{color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px}
+table.tbl td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.tbl td b{font-size:15px}
+.wznav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px}
+.wzstep{color:var(--muted);font-size:13px;font-weight:600}
+.btn{
+  border:none;background:var(--accent);color:#fff;padding:11px 18px;border-radius:12px;
+  font-size:14px;font-weight:700;cursor:pointer;
+}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:var(--chip);color:var(--text)}
+.steptitle{font-weight:700;font-size:16px;margin:6px 0 2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0}
+.small{font-size:13px;color:var(--muted)}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:4px 0}
+h4{margin:14px 0 6px;font-size:15px}
+h5{margin:12px 0 4px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="main">
+  <header class="app">
+    <h1>Медицинские калькуляторы</h1>
+    <p>Выберите калькулятор.</p>
+  </header>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="Поиск: вес, СКФ, сода, SOFA…" autocomplete="off">
+    <button class="clear" id="qclear" type="button" aria-label="Очистить">×</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer class="app">Учебные расчёты, не заменяют клинические решения.<br><b>© @AlekseyKa78</b> · <b>© @Vysota_i_pulse</b></footer>
+</div>
+<div id="pages"></div>
+</div>
+<script>
+
+/* ---------- helpers ---------- */
+function h(t){const d=document.createElement('div');d.innerHTML=t.trim();return d.firstElementChild;}
+function fmt(v,d){if(!isFinite(v))return '—';d=(d===undefined)?2:d;return (+v).toFixed(d).replace('.',',');}
+function mkSlider(host,label,min,max,step,value,unit,onch,def){
+  const row=h('<div class="row"><div class="rowtop"><span class="lbl">'+label+'</span><span class="numwrap"><button class="stp" type="button">−</button><input class="num" type="text" inputmode="decimal"><span class="unit">'+(unit||'')+'</span><button class="stp" type="button">+</button></span></div><input class="rng" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></div>');
+  host.appendChild(row);
+  const rng=row.querySelector('.rng'),num=row.querySelector('.num');
+  function setNum(){num.value=fmt(+rng.value,(step<1)?1:0);}
+  function upd(){setNum();if(onch)onch();}
+  setNum();
+  rng.addEventListener('input',upd);
+  row.querySelectorAll('.stp').forEach(function(b){b.addEventListener('click',function(){
+    const s=+step||1,d=b.textContent==='+'?s:-s;
+    rng.value=Math.min(max,Math.max(min,(+rng.value)+d));upd();
+  });});
+  num.addEventListener('change',function(){
+    let v=parseFloat(num.value.replace(',','.'));
+    if(isNaN(v))v=(def!==undefined)?def:value;
+    v=Math.min(max,Math.max(min,v));
+    const s=+step||1;v=Math.round(v/s)*s;
+    rng.value=v;upd();
+  });
+  return {get:function(){return +rng.value;},set:function(v){rng.value=Math.min(max,Math.max(min,v));upd();}};
+}
+function mkSeg(host,label,options,value,onch){
+  const box=h('<div class="row"><div class="rowtop"><span class="lbl">'+(label||'')+'</span></div><div class="seg">'+options.map(function(o){return '<button type="button" data-v="'+o.v+'" class="'+(String(o.v)===String(value)?'on':'')+'">'+o.l+'</button>';}).join('')+'</div></div>');
+  host.appendChild(box);
+  box.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){
+    box.querySelectorAll('.seg button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');if(onch)onch(b.dataset.v);
+  });});
+  return {get:function(){const b=box.querySelector('.seg button.on');return b?b.dataset.v:null;},
+          set:function(v){box.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('on',x.dataset.v===String(v));});if(onch)onch(String(v));}};
+}
+function mkStepper(host,label,min,max,value,unit,onch){
+  const row=h('<div class="row"><div class="rowtop"><span class="lbl">'+label+'</span><span class="numwrap"><button class="stp" type="button">−</button><input class="num" type="text" inputmode="numeric"><span class="unit">'+(unit||'')+'</span><button class="stp" type="button">+</button></span></div></div>');
+  host.appendChild(row);
+  const num=row.querySelector('.num');
+  function set(){num.value=String(value);if(onch)onch();}
+  set();
+  row.querySelectorAll('.stp').forEach(function(b){b.addEventListener('click',function(){
+    value=Math.min(max,Math.max(min,value+(b.textContent==='+'?1:-1)));set();
+  });});
+  num.addEventListener('change',function(){
+    let v=parseInt(num.value,10);if(isNaN(v))v=value;
+    value=Math.min(max,Math.max(min,v));set();
+  });
+  return {get:function(){return value;},set:function(v){value=v;set();}};
+}
+function group(title,open){
+  return h('<details class="grp"'+(open===false?'':' open')+'><summary>'+title+'</summary><div class="gbody"></div></details>');
+}
+function mkBar(host,bands){
+  const min=bands[0].v,max=bands[bands.length-1].end;
+  const wrap=h('<div class="bar"><div class="bseg">'+bands.map(function(b){return '<span style="flex:'+(b.end-b.v)+';background:'+b.color+'"></span>';}).join('')+'</div><div class="bptr"></div><div class="blbl">'+bands.map(function(b){return '<i style="left:'+((b.v-min)/(max-min)*100)+'%">'+b.v+'</i>';}).join('')+'<i style="left:100%">'+max+'</i></div></div>');
+  host.appendChild(wrap);
+  const ptr=wrap.querySelector('.bptr');
+  return {set:function(v){const p=Math.max(0,Math.min(100,(v-min)/(max-min)*100));ptr.style.left=p+'%';}};
+}
+function cardHtml(items){
+  return items.map(function(i){return '<div class="card'+(i.big?' big':'')+'"><div class="cv">'+i.v+'<span class="cu">'+(i.u||'')+'</span></div><div class="cl">'+i.l+'</div></div>';}).join('');
+}
+/* ---------- ИМТ ---------- */
+function buildBMI(body){
+  body.appendChild(h('<p class="hint">Двигайте ползунки: ИМТ, категория и вес для целевого ИМТ пересчитываются сразу.</p>'));
+  const g1=group('Рост и вес');body.appendChild(g1);
+  const gb1=g1.querySelector('.gbody');
+  const sl=mkSlider(gb1,'Рост',140,220,1,170,'см',calc,170);
+  const sw=mkSlider(gb1,'Вес',30,250,0.5,70,'кг',calc,70);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[
+    {v:15,end:18.5,color:'#f0a30a'},{v:18.5,end:25,color:'#43a047'},
+    {v:25,end:30,color:'#f0a30a'},{v:30,end:35,color:'#ef6c00'},
+    {v:35,end:40,color:'#e53935'},{v:40,end:55,color:'#b71c1c'}
+  ]);
+  const g2=group('Вес для нужного ИМТ');body.appendChild(g2);
+  const gb2=g2.querySelector('.gbody');
+  gb2.appendChild(h('<p class="hint">Двигайте ползунок по шкале, чтобы увидеть вес для нужного ИМТ, или нажмите на границу категории.</p>'));
+  const st=mkSlider(gb2,'Целевой ИМТ',15,50,0.5,22.5,'',calc,22.5);
+  const chips=h('<div class="chips">'+[18.5,25,30,35,40].map(function(v){return '<button type="button" data-v="'+v+'">'+v+'</button>';}).join('')+'</div>');
+  gb2.appendChild(chips);
+  const out2=h('<div class="cards"></div>');gb2.appendChild(out2);
+  chips.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){st.set(+b.dataset.v);});});
+  function cat(b){
+    if(b<15)return 'Выраженный дефицит';
+    if(b<18.5)return 'Дефицит массы тела';
+    if(b<25)return 'Норма';
+    if(b<30)return 'Избыточная масса тела';
+    if(b<35)return 'Ожирение I степени';
+    if(b<40)return 'Ожирение II степени';
+    return 'Ожирение III степени';
+  }
+  function calc(){
+    const H=sl.get(),W=sw.get(),T=st.get();
+    const bmi=W/((H/100)*(H/100));
+    bar.set(bmi);
+    out.innerHTML=cardHtml([
+      {v:fmt(bmi,1),u:'',l:cat(bmi),big:true},
+      {v:fmt(W,1),u:'кг',l:'Текущий вес'}
+    ]);
+    out2.innerHTML=cardHtml([
+      {v:fmt(T*(H/100)*(H/100),1),u:'кг',l:'Вес при ИМТ '+fmt(T,1),big:true},
+      {v:fmt(18.5*(H/100)*(H/100),1),u:'кг',l:'Нижняя граница нормы'},
+      {v:fmt(25*(H/100)*(H/100),1),u:'кг',l:'Верхняя граница нормы'}
+    ]);
+  }
+  calc();
+}
+/* ---------- Фик ---------- */
+function buildFick(body){
+  body.appendChild(h('<p class="hint">Двигайте ползунки: все промежуточные значения и результат пересчитываются сразу.</p>'));
+  const g1=group('Газы крови');body.appendChild(g1);const b1=g1.querySelector('.gbody');
+  const sHb=mkSlider(b1,'Гемоглобин',30,250,5,140,'г/л',calc,140);
+  const sSa=mkSlider(b1,'SaO₂ (артериальная сатурация)',50,100,0.1,98,'%',calc,98);
+  const sSv=mkSlider(b1,'SvO₂ (венозная сатурация)',10,95,0.1,75,'%',calc,75);
+  const g2=group('Размеры тела и пульс');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const sH=mkSlider(b2,'Рост',100,220,1,170,'см',calc,170);
+  const sW=mkSlider(b2,'Вес',20,200,0.5,70,'кг',calc,70);
+  const sHR=mkSlider(b2,'ЧСС',30,200,1,80,'/мин',calc,80);
+  const g3=group('Давления большого круга');body.appendChild(g3);const b3=g3.querySelector('.gbody');
+  const sMAP=mkSlider(b3,'Среднее АД (MAP)',40,160,1,90,'мм рт. ст.',calc,90);
+  const sCVP=mkSlider(b3,'ЦВД (CVP)',0,30,1,8,'мм рт. ст.',calc,8);
+  const g4=group('Давления малого круга');body.appendChild(g4);const b4=g4.querySelector('.gbody');
+  const sPAP=mkSlider(b4,'Среднее давление в ЛА (mPAP)',5,60,1,20,'мм рт. ст.',calc,20);
+  const sPCW=mkSlider(b4,'Давление заклинивания (PCWP)',2,40,1,10,'мм рт. ст.',calc,10);
+  const g5=group('ОПСС: общее периферическое сосудистое сопротивление');body.appendChild(g5);
+  const o1=h('<div class="cards"></div>');g5.appendChild(o1);
+  const g6=group('ОЛСС: общее лёгочное сосудистое сопротивление');body.appendChild(g6);
+  const o2=h('<div class="cards"></div>');g6.appendChild(o2);
+  const g7=group('Остальные расчётные величины');body.appendChild(g7);
+  const o3=h('<div class="cards"></div>');g7.appendChild(o3);
+  function calc(){
+    const Hb=sHb.get()/10, Sa=(sSa.get()-sSv.get())/100;
+    const BSA=Math.sqrt((sH.get()*sW.get())/3600);
+    const VO2=125*BSA;
+    const diff=1.34*Hb*Sa;
+    const CO=diff>0?VO2/(diff*10):NaN;
+    const CI=CO/BSA, SV=CO*1000/sHR.get(), SVI=SV/BSA;
+    const SVR=(sMAP.get()-sCVP.get())*80/CO, PVR=(sPAP.get()-sPCW.get())*80/CO;
+    o1.innerHTML=cardHtml([{v:fmt(SVR,0),u:'дин·с·см⁻⁵',l:'ОПСС'}]);
+    o2.innerHTML=cardHtml([{v:fmt(PVR,0),u:'дин·с·см⁻⁵',l:'ОЛСС'}]);
+    o3.innerHTML=cardHtml([
+      {v:fmt(CO,2),u:'л/мин',l:'Сердечный выброс (СВ)'},
+      {v:fmt(SV,0),u:'мл',l:'Ударный объём (УО)'},
+      {v:fmt(SVI,1),u:'мл/м²',l:'Ударный индекс (УИ)'},
+      {v:fmt(VO2,0),u:'мл/мин',l:'Потребление O₂ (VO₂)'},
+      {v:fmt(BSA,2),u:'м²',l:'Площадь тела (Мостеллер)'},
+      {v:fmt(diff,2),u:'мл/дл',l:'Артериовенозная разница'}
+    ]);
+    g5.querySelector('.lbl')&&0;
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. VO₂ принят равным 125 мл/мин на м² площади тела, то есть не измерен: такое допущение даёт погрешность до 25%. Площадь тела считается по формуле Мостеллера. ЧСС не влияет на сердечный выброс и индекс, а только делит выброс на ударный объём. Растворённым в плазме кислородом пренебрегаем. Нормы ориентировочные для взрослых. ОПСС и ОЛСС считаются по сердечному выбросу из метода Фика, поэтому наследуют его погрешность. Нормы: ОПСС 800–1200, ОЛСС 100–250 дин·с·см⁻⁵ (10–15 и 1,3–3,1 ед. Вуда).</div>'));
+}
+
+/* ---------- СКФ ---------- */
+function buildGFR(body){
+  body.appendChild(h('<p class="hint">Двигайте ползунки: СКФ по четырём формулам пересчитывается сразу.</p>'));
+  const g1=group('Анализ крови');body.appendChild(g1);const b1=g1.querySelector('.gbody');
+  const scr=mkSlider(b1,'Креатинин',30,1000,1,80,'мкмоль/л',calc,80);
+  const g2=group('Пациент');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const sex=mkSeg(b2,'Пол',[{v:'m',l:'Мужской'},{v:'f',l:'Женский'}],'m',calc);
+  const age=mkSlider(b2,'Возраст',18,100,1,45,'лет',calc,45);
+  const wt=mkSlider(b2,'Вес (для Кокрофта–Голта)',30,200,0.5,70,'кг',calc,70);
+  const ht=mkSlider(b2,'Рост (для абсолютной СКФ)',100,220,1,170,'см',calc,170);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[
+    {v:0,end:15,color:'#b71c1c'},{v:15,end:30,color:'#e53935'},
+    {v:30,end:45,color:'#ef6c00'},{v:45,end:60,color:'#f0a30a'},
+    {v:60,end:90,color:'#8bc34a'},{v:90,end:160,color:'#43a047'}
+  ]);
+  const stageEl=h('<div class="formula"></div>');body.appendChild(stageEl);
+  const g3=group('Остальные расчётные величины');body.appendChild(g3);
+  const o2=h('<div class="cards"></div>');g3.appendChild(o2);
+  const g4=group('Стадия ХБП');body.appendChild(g4);
+  const o3=h('<div class="cards"></div>');g4.appendChild(o3);
+  function sexF(){return sex.get()==='f';}
+  function calc(){
+    const s=scr.get(),A=age.get(),f=sexF(),W=wt.get();
+    const mg=s/88.4;
+    const e21=(function(){
+      const k=f?0.7:0.9,a=f?-0.241:-0.302;
+      return 142*Math.pow(Math.min(mg/k,1),a)*Math.pow(Math.max(mg/k,1),-1.2)*Math.pow(0.9938,A)*(f?1.012:1);
+    })();
+    const e09=(function(){
+      const k=f?0.7:0.9,a=f?-0.329:-0.411;
+      return 141*Math.pow(Math.min(mg/k,1),a)*Math.pow(Math.max(mg/k,1),-1.209)*Math.pow(0.993,A)*(f?1.018:1);
+    })();
+    const md=175*Math.pow(mg,-1.154)*Math.pow(A,-0.203)*(f?0.742:1);
+    const cg=(140-A)*W*1.2278/s*(f?0.85:1);
+    const BSA=Math.sqrt(ht.get()*wt.get()/3600);
+    const abs=e21*BSA/1.73;
+    bar.set(Math.min(e21,160));
+    const stg=e21>=90?['С1','Норма или высокая СКФ']:e21>=60?['С2','Лёгкое снижение']:e21>=45?['С3а','Умеренное снижение']:e21>=30?['С3б','Выраженное снижение']:e21>=15?['С4','Тяжёлое снижение']:['С5','Почечная недостаточность'];
+    stageEl.textContent='Стадии ХБП по СКФ (мл/мин/1,73 м²): С1 ≥90 · С2 60–89 · С3а 45–59 · С3б 30–44 · С4 15–29 · С5 <15';
+    o2.innerHTML=cardHtml([
+      {v:fmt(abs,0),u:'мл/мин',l:'Абсолютная СКФ (CKD-EPI 2021)'},
+      {v:fmt(e09,0),u:'мл/мин/1,73 м²',l:'CKD-EPI 2009'},
+      {v:fmt(md,0),u:'мл/мин/1,73 м²',l:'MDRD'},
+      {v:fmt(cg,0),u:'мл/мин',l:'Кокрофт–Голт'}
+    ]);
+    o3.innerHTML=cardHtml([{v:stg[0],u:'',l:stg[1],big:true}]);
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. Формулы предназначены для взрослых от 18 лет с устойчивым уровнем креатинина; они неточны при острой почечной недостаточности, беременности, ампутациях, очень низкой или очень высокой мышечной массе. Расовые коэффициенты не используются. Стадия ХБП определяется по индексированной СКФ (на 1,73 м²) и, кроме значения СКФ, требует признаков поражения почек или снижения СКФ дольше 3 месяцев. Кокрофт–Голт даёт абсолютную СКФ в мл/мин по фактическому весу и применяется для подбора доз лекарств.</div>'));
+}
+/* ---------- Инотропы: номограмма ---------- */
+function buildNomogram(body){
+  body.appendChild(h('<p class="hint">Введите вес: показано, сколько мл препарата набрать в шприц 50 мл, остальное добавить растворителем до 50 мл. Тогда скорость инфузии в мл/ч равна стандартной дозе.</p>'));
+  const g=group('Вес пациента');body.appendChild(g);
+  const W=mkSlider(g.querySelector('.gbody'),'Вес пациента',20,150,0.5,70,'кг',calc,70);
+  const out=h('<div></div>');body.appendChild(out);
+  function row(name,d0,stockMcg){
+    const ml=d0*W.get()*60*50/stockMcg;
+    return '<tr><td>'+name+'</td><td>'+d0+'</td><td><b>'+fmt(ml,1)+'</b></td><td>'+fmt(50-ml,1)+'</td></tr>';
+  }
+  function calc(){
+    out.innerHTML='<table class="tbl"><tr><th>Препарат</th><th>Доза при 1 мл/ч, мкг/кг/мин</th><th>Набрать, мл</th><th>Растворитель до 50 мл, мл</th></tr>'
+      +row('Адреналин 0,1%',0.01,1000)
+      +row('Мезатон 1%',0.1,10000)
+      +row('Норадреналин 0,2%',0.1,2000)
+      +row('Допамин 4%',1,40000)
+      +row('Добутамин 4%',1,40000)
+      +row('Добутамин 1,25% (из флакона 250 мг в 6,25 мл ×3,2)',1,12500)
+      +'</table>';
+  }
+  calc();
+  body.appendChild(h('<div class="note">Расчёт по номограмме для шприца 50 мл: при скорости 1 мл/ч доза равна 1 мкг/кг/мин (добутамин, допамин), 0,1 мкг/кг/мин (норадреналин, мезатон) или 0,01 мкг/кг/мин (адреналин). Концентрации: адреналин 0,1%, мезатон 1%, норадреналин 0,2%, допамин и добутамин 4%. Добутамин 1,25% (12,5 мг/мл) пересчитан относительно 4% (40 мг/мл) в 3,2 раза. Приготовление первичного 4% раствора добутамина: 250 мг сухого вещества (1 флакон) развести в 6,25 мл физраствора или 5% глюкозы. Терапевтические диапазоны по таблице (Марино, Хенсли). Калькулятор рассчитан на вес 20–150 кг; вне этого диапазона расчёт выполняется по той же формуле, но возможна большая погрешность (у малых весов из-за округления объёмов в таблице). Растворитель выбирайте по инструкции к препарату. Учебный инструмент: перед введением сверяйте расчёт с протоколом отделения и проводите двойную проверку.</div>'));
+}
+/* ---------- Инотропы: скорость и доза ---------- */
+function buildRateDose(body){
+  const DRUGS={
+    adr:{l:'Адреналин 0,1%',c:1,amp:1,dmin:0.01,dmax:0.5},
+    mez:{l:'Мезатон 1%',c:10,amp:1,dmin:0.05,dmax:0.5},
+    nor:{l:'Норадреналин 0,2%',c:2,amp:4,dmin:0.02,dmax:1,volSel:true},
+    dop:{l:'Допамин 4%',c:40,amp:5,dmin:2,dmax:20},
+    dob:{l:'Добутамин',c:40,amp:5,dmin:2,dmax:20,dobSel:true}
+  };
+  const S={drug:'nor',syr:50,amps:2,vol:4,dobc:40,rate:10,dose:null,lock:false};
+  body.appendChild(h('<p class="hint">Укажите вес, препарат, шприц и число ампул. Двигайте скорость дозатора, чтобы увидеть дозу, или двигайте дозу, чтобы увидеть скорость.</p>'));
+  const g0=group('Препарат');body.appendChild(g0);
+  const segD=mkSeg(g0.querySelector('.gbody'),'',[{v:'adr',l:'Адреналин'},{v:'mez',l:'Мезатон'},{v:'nor',l:'Норадреналин'},{v:'dop',l:'Допамин'},{v:'dob',l:'Добутамин'}],S.drug,function(v){S.drug=v;S.rate=10;rebuild();calc();});
+  const extra=h('<div id="extra"></div>');g0.querySelector('.gbody').appendChild(extra);
+  const g1=group('Пациент и шприц');body.appendChild(g1);const b1=g1.querySelector('.gbody');
+  const W=mkSlider(b1,'Вес пациента',3,200,0.5,70,'кг',calc,70);
+  const segS=mkSeg(b1,'Шприц',[{v:50,l:'50 мл'},{v:20,l:'20 мл'}],S.syr,function(v){S.syr=+v;calc();});
+  const amp=mkStepper(b1,'Ампул (флаконов)',1,10,S.amps,'',function(v){S.amps=v;calc();});
+  const g2=group('Скорость и доза');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const oD=h('<div class="cards"></div>');b2.appendChild(oD);
+  const sRate=mkSlider(b2,'Скорость дозатора',0,99.9,0.1,S.rate,'мл/ч',function(){
+    S.lock=true;S.rate=sRate.get();calc();S.lock=false;
+  },S.rate);
+  const oR=h('<div class="cards"></div>');b2.appendChild(oR);
+  const sDose=mkSlider(b2,'Заданная доза',0,20,0.01,0.5,'мкг/кг/мин',function(){
+    if(S.lock)return;S.dose=sDose.get();S.rate=S.dose*W.get()*60/(conc()*1000);
+    S.lock=true;sRate.set(Math.max(0,Math.round(S.rate*10)/10));S.lock=false;calc();
+  },0.5);
+  const chipsEl=h('<div class="chips"></div>');b2.appendChild(chipsEl);
+  function rebuild(){
+    const d=DRUGS[S.drug];
+    extra.innerHTML='';
+    if(d.volSel){mkSeg(extra,'Объём ампулы',[{v:4,l:'4 мл'},{v:8,l:'8 мл'}],S.vol,function(v){S.vol=+v;calc();});}
+    if(d.dobSel){mkSeg(extra,'Концентрация после разведения',[{v:40,l:'4%: 250 мг в 6,25 мл'},{v:12.5,l:'1,25%: 12,5 мг/мл'}],S.dobc,function(v){S.dobc=+v;calc();});}
+  }
+  function conc(){
+    const d=DRUGS[S.drug];
+    let c=(S.drug==='dob')?S.dobc:d.c;
+    let vol=(d.volSel)?S.vol:d.amp;
+    return c*S.amps*vol/S.syr; /* мг/мл */
+  }
+  function calc(){
+    const d=DRUGS[S.drug],cmg=conc(),cmc=cmg*1000;
+    if(!S.lock&&S.dose===null){S.rate=sRate.get();}
+    const dose=S.rate*cmc/(60*W.get());
+    oD.innerHTML=cardHtml([{v:fmt(dose,2),u:'мкг/кг/мин',l:'Доза при текущей скорости',big:true},
+      {v:fmt(cmg,2),u:'мг/мл',l:'Концентрация в шприце'}]);
+    oR.innerHTML=cardHtml([{v:fmt(S.rate,1),u:'мл/ч',l:'Скорость дозатора',big:true},
+      {v:fmt(d.amp*S.amps,0),u:'мг',l:'Всего препарата в шприце'}]);
+    chipsEl.innerHTML='<button type="button" data-r="'+(d.dmin*W.get()*60/cmc)+'">Минимум: '+fmt(d.dmin,2)+' мкг/кг/мин</button>'
+      +'<button type="button" data-r="'+(d.dmax*W.get()*60/cmc)+'">Максимум: '+fmt(d.dmax,2)+' мкг/кг/мин</button>';
+    chipsEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
+      S.rate=Math.min(99.9,Math.max(0,Math.round((+b.dataset.r)*10)/10));
+      sRate.set(S.rate);calc();
+    });});
+  }
+  rebuild();calc();
+  body.appendChild(h('<div class="note">Учебный расчёт. Шприц выбирается кнопками 50 или 20 мл. Концентрации: адреналин 0,1%, мезатон 1%, норадреналин 0,2%, допамин 4%, добутамин 1,25% или 4% (флакон 250 мг, растворённый в 6,25 мл). Объём ампулы взят по стандартным упаковкам: у норадреналина 2 мг/мл выбирается 4 или 8 мл, у остальных препаратов он фиксирован и показан справочно. Проверьте объём на своей упаковке. Доза округляется до сотых, скорость до 0,1 мл/ч, а доза при заданной вами дозе пересчитывается от округлённой скорости. Диапазоны доз по таблице (Марино, Хенсли). Перед введением сверяйте расчёт с протоколом отделения и проводите двойную проверку.</div>'));
+}
+
+/* ---------- ТЭЛА ---------- */
+function buildPE(body){
+  const S={shock:0,age:60,sex:'m',cancer:0,chf:0,cld:0,hr:80,sbp:120,rr:16,t:36.6,mind:0,sat:98,rv:0,trop:0};
+  let step=1;
+  body.appendChild(h('<p class="hint">Ответьте на вопросы по шагам: категория риска и тактика лечения появятся на последнем шаге. Вернуться к любому шагу можно по номеру вверху.</p>'));
+  const dots=h('<div class="seg" id="pedots">'+[1,2,3,4].map(function(i){return '<button type="button" data-s="'+i+'">'+i+'</button>';}).join('')+'</div>');
+  body.appendChild(dots);
+  const cont=h('<div></div>');body.appendChild(cont);
+  const nav=h('<div class="wznav"><button class="btn ghost" type="button" id="peb">← Назад</button><span class="wzstep"></span><button class="btn" type="button" id="pen">Далее →</button></div>');
+  body.appendChild(nav);
+  const back=nav.querySelector('#peb'),next=nav.querySelector('#pen');
+  dots.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){step=+b.dataset.s;render();});});
+  back.addEventListener('click',function(){if(step>1){step--;render();}});
+  next.addEventListener('click',function(){if(step<4){step++;render();}});
+  function step1(c){
+    c.appendChild(h('<div class="steptitle">Шаг 1. Артериальное давление и гемодинамика</div>'));
+    mkSeg(c,'Шок или гипотензия (систолическое АД <90 мм рт. ст. или снижение ≥40 мм рт. ст. от исходного, длительно)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.shock,function(v){S.shock=+v;});
+  }
+  function step2(c){
+    c.appendChild(h('<div class="steptitle">Шаг 2. Шкала PESI: пациент</div>'));
+    mkSlider(c,'Возраст',18,100,1,S.age,'лет',function(v){S.age=v;calc();},S.age);
+    mkSeg(c,'Пол',[{v:'m',l:'Мужской (+10)'},{v:'f',l:'Женский'}],S.sex,function(v){S.sex=v;calc();});
+    mkSeg(c,'Злокачественное новообразование (+30)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.cancer,function(v){S.cancer=+v;});
+    mkSeg(c,'Хроническая сердечная недостаточность (+10)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.chf,function(v){S.chf=+v;});
+    mkSeg(c,'Хроническое заболевание лёгких (+10)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.cld,function(v){S.cld=+v;});
+    mkSlider(c,'ЧСС (≥110 → +20)',40,200,1,S.hr,'/мин',function(v){S.hr=v;calc();},S.hr);
+    mkSlider(c,'Систолическое АД (<100 → +30)',50,220,1,S.sbp,'мм рт. ст.',function(v){S.sbp=v;calc();},S.sbp);
+    mkSlider(c,'ЧД (≥30 → +20)',8,40,1,S.rr,'/мин',function(v){S.rr=v;calc();},S.rr);
+    mkSlider(c,'Температура (<36 °C → +20)',34,41,0.1,S.t,'°C',function(v){S.t=v;calc();},S.t);
+    mkSeg(c,'Спутанность сознания, дезориентация (+60)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.mind,function(v){S.mind=+v;});
+    mkSlider(c,'SpO₂ (<90% → +20)',60,100,1,S.sat,'%',function(v){S.sat=v;calc();},S.sat);
+    const r=h('<div class="cards"></div>');c.appendChild(r);
+    S._pesiEl=r;
+  }
+  function step3(c){
+    c.appendChild(h('<div class="steptitle">Шаг 3. Признаки дисфункции ПЖ при визуализации (ЭхоКГ или КТ-ангиография)</div>'));
+    mkSeg(c,'Дисфункция правого желудочка',[{v:1,l:'Есть'},{v:0,l:'Нет'},{v:-1,l:'Не оценивали'}],S.rv,function(v){S.rv=+v;});
+  }
+  function step4(c){
+    c.appendChild(h('<div class="steptitle">Шаг 4. Сердечный биомаркер: тропонин</div>'));
+    mkSeg(c,'Тропонин выше нормы или динамика подъёма',[{v:1,l:'Да'},{v:0,l:'Нет'},{v:-1,l:'Не оценивали'}],S.trop,function(v){S.trop=+v;});
+    S._resEl=h('<div id="peres"></div>');c.appendChild(S._resEl);
+    calc();
+  }
+  function calc(){
+    let p=0;
+    if(S.sex==='m')p+=10;
+    if(S.age>=80)p+=30;else if(S.age>=70)p+=25;else if(S.age>=60)p+=20;else if(S.age>=50)p+=15;
+    p+=S.cancer*30+S.chf*10+S.cld*10;
+    if(S.hr>=110)p+=20;
+    if(S.sbp<100)p+=30;
+    if(S.rr>=30)p+=20;
+    if(S.t<36)p+=20;
+    p+=S.mind*60;
+    if(S.sat<90)p+=20;
+    const cls=p<=65?1:p<=85?2:p<=105?3:p<=125?4:5;
+    let sp=0;
+    if(S.age>80)sp++;sp+=S.cancer+Math.max(S.chf,S.cld);
+    if(S.hr>=110)sp++;if(S.sbp<100)sp++;if(S.sat<90)sp++;
+    if(S._pesiEl)S._pesiEl.innerHTML=cardHtml([
+      {v:p,u:'баллов',l:'PESI',big:true},{v:cls,u:'',l:'Класс PESI (I–V)'},
+      {v:sp,u:'баллов',l:'sPESI'},{v:sp===0?'Низкий':'Повышенный',u:'',l:'Риск по sPESI'}
+    ]);
+    if(S._resEl){
+      let html;
+      if(S.shock){
+        html='<div class="errbox"><b>Высокий риск ранней смерти.</b> Немедленная реперфузия: тромболизис (при отсутствии противопоказаний) или, при возможности, хирургическая/катетерная эмболэктомия. При нестабильном состоянии КТ-ангиографию не откладывать только ради подтверждения.</div>';
+      } else {
+        const highPesi=(sp>=1||cls>=3), organ=(S.rv===1||S.trop===1);
+        if(highPesi&&organ)html='<div class="warnbox"><b>Промежуточно-высокий риск.</b> Госпитализация, мониторинг в ОРИТ: резервная стратегия реперфузии при декомпенсации. Антикоагуляция (НМГ/НФГ), рассмотреть тромболизис при ухудшении.</div>';
+        else if(highPesi)html='<div class="warnbox"><b>Промежуточно-низкий риск.</b> Госпитализация и антикоагуляция; реперфузия обычно не требуется.</div>';
+        else html='<div class="okbox"><b>Низкий риск.</b> Возможна ранняя выписка и амбулаторное лечение антикоагулянтами при уверенности в комплаенсе и доступе к наблюдению.</div>';
+        html+='<p class="hint">PESI '+p+' (класс '+['','I','II','III','IV','V'][cls]+'), sPESI '+sp+', дисфункция ПЖ: '+(S.rv===1?'есть':S.rv===0?'нет':'не оценивали')+', тропонин: '+(S.trop===1?'повышен':S.trop===0?'норма':'не оценивали')+'.</p>';
+      }
+      S._resEl.innerHTML=html;
+    }
+  }
+  function render(){
+    nav.querySelector('.wzstep').textContent='Шаг '+step+' из 4';
+    back.disabled=step===1;next.disabled=step===4;
+    dots.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===step);});
+    cont.innerHTML='';
+    [step1,step2,step3,step4][step-1](cont);
+    if(step===2)calc();
+  }
+  render();
+  body.appendChild(h('<div class="note">Классификация по таблице «Классификация пациентов с острой ЛЭ на основании риска ранней смерти» (КР Минздрава РФ «Легочная эмболия», 2024; ESC 2019). PESI класса III–V и sPESI ≥1 указывают на повышенный риск 30-дневной смерти. Пациенты с PESI I–II или sPESI 0, но с признаками дисфункции ПЖ или повышенным тропонином, относятся к промежуточно-низкому риску. Пациенты с шоком или гипотензией не нуждаются в подсчёте PESI и оценке тропонина для отнесения к высокому риску. Дозы рассчитаны на вес, указанный на шаге 2, для взрослых без тяжёлой почечной недостаточности. Учебный инструмент: перед назначением сверяйте с действующими клиническими рекомендациями, инструкциями к препаратам и противопоказаниями.</div>'));
+}
+/* ---------- SOFA ---------- */
+function buildSOFA(body){
+  body.appendChild(h('<p class="hint">Двигайте ползунки: баллы по шести системам и итоговый SOFA пересчитываются сразу. Берите худшие значения за сутки.</p>'));
+  const g1=group('Дыхание');body.appendChild(g1);const b1=g1.querySelector('.gbody');
+  const pf=mkSlider(b1,'PaO₂/FiO₂',50,500,10,400,'',calc,400);
+  const resp=mkSeg(b1,'Респираторная поддержка (ИВЛ или высокий поток)',[{v:1,l:'Да'},{v:0,l:'Нет'}],0,function(){calc();});
+  const g2=group('Свёртывание и печень');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const pl=mkSlider(b2,'Тромбоциты',5,500,5,250,'×10⁹/л',calc,250);
+  const bil=mkSlider(b2,'Билирубин',2,600,2,20,'мкмоль/л',calc,20);
+  const g3=group('Нервная система: шкала комы Глазго (для взрослых)');body.appendChild(g3);
+  const gcs=mkSlider(g3.querySelector('.gbody'),'ШКГ',3,15,1,15,'',calc,15);
+  const g4=group('Кровообращение (дозы в мкг/кг/мин)');body.appendChild(g4);const b4=g4.querySelector('.gbody');
+  const map=mkSlider(b4,'Среднее АД (MAP)',40,160,1,75,'мм рт. ст.',calc,75);
+  const dop=mkSlider(b4,'Допамин',0,20,0.5,0,'',calc,0);
+  const dob=mkSlider(b4,'Добутамин',0,20,0.5,0,'',calc,0);
+  const epi=mkSlider(b4,'Адреналин',0,1,0.01,0,'',calc,0);
+  const nor=mkSlider(b4,'Норадреналин',0,2,0.01,0,'',calc,0);
+  const g5=group('Почки');body.appendChild(g5);const b5=g5.querySelector('.gbody');
+  const cr=mkSlider(b5,'Креатинин',20,800,5,80,'мкмоль/л',calc,80);
+  const ur=mkSlider(b5,'Диурез',0,3000,50,1500,'мл/сут',calc,1500);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[
+    {v:0,end:2,color:'#43a047'},{v:2,end:6,color:'#8bc34a'},
+    {v:6,end:10,color:'#f0a30a'},{v:10,end:15,color:'#ef6c00'},{v:15,end:24,color:'#e53935'}
+  ]);
+  const sys=h('<div class="cards"></div>');body.appendChild(sys);
+  function calc(){
+    const v1=pf.get();
+    let rs=v1>=400?0:v1>=300?1:v1>=200?2:v1>=100?3:4;
+    if(rs>2&&resp.get()==='0')rs=2;
+    const p=pl.get(),ps=p>=150?0:p>=100?1:p>=50?2:p>=20?3:4;
+    const bi=bil.get(),bs=bi<20?0:bi<33?1:bi<102?2:bi<204?3:4;
+    const g=gcs.get(),gs=g>=15?0:g>=13?1:g>=10?2:g>=6?3:4;
+    let cs=map.get()<70?1:0;
+    const dd=dop.get(),db=dob.get(),ee=epi.get(),nn=nor.get();
+    if(dd>15||ee>0.1||nn>0.1)cs=Math.max(cs,4);
+    else if(dd>5||ee>0||nn>0)cs=Math.max(cs,3);
+    else if(dd>0||db>0)cs=Math.max(cs,2);
+    const c=cr.get(),u=ur.get();
+    const ks1=c<110?0:c<171?1:c<300?2:c<440?3:4;
+    const ks2=u<200?4:u<500?3:0;
+    const ks=Math.max(ks1,ks2);
+    const total=rs+ps+bs+gs+cs+ks;
+    bar.set(total);
+    const mort=total<=1?0:total<=3?6.4:total<=5?20:total<=7?29.5:total<=9?31.2:total<=11?40:total<=14?63:79;
+    out.innerHTML=cardHtml([
+      {v:total,u:'из 24',l:'Итоговый балл SOFA',big:true},
+      {v:'≈'+mort+'%',u:'',l:'Ориентир смертности в когорте ОРИТ (Ferreira, 2001)'}
+    ]);
+    sys.innerHTML=cardHtml([
+      {v:rs,u:'',l:'Дыхание'},{v:ps,u:'',l:'Тромбоциты'},
+      {v:bs,u:'',l:'Билирубин'},{v:gs,u:'',l:'ШКГ'},
+      {v:cs,u:'',l:'Кровообращение'},{v:ks,u:'',l:'Почки'}
+    ]);
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. Критерии: Vincent et al., 1996 (SOFA), Sepsis-3 (2016). Для баллов используют худшее значение за сутки. Баллы 3 и 4 по дыханию ставятся только при респираторной поддержке. Шкала комы Глазго в этом варианте подходит для взрослых и детей старше 4 лет; у более младших детей используют адаптированные варианты. У седированных и интубированных пациентов обычно берут оценку до седации. Дозы катехоламинов указаны в мкг/кг/мин и учитываются при введении не менее часа. Для почек берётся худший из двух показателей: креатинин или диурез (меньше 200 мл в сутки даёт 4 балла, 200–500 мл даёт 3 балла). Смертность взята из когорты ОРИТ (Ferreira et al., 2001: при первой оценке) и в современной практике может отличаться.</div>'));
+}
+
+/* ---------- Нутритивный статус ---------- */
+function buildNutric(body){
+  const S={age:60,ap:20,sofa:8,com:1,days:1,alb:35,albE:0,trf:2,trfE:0,lym:1.5,lymE:0,sex:'m',w:70,h:170,temp:37,fa:'1.1',fp:'1.0',ivl:0,ve:12};
+  let step=1;
+  body.appendChild(h('<p class="hint">Три шага расчёта: риск по шкале NUTRIC, степень недостаточности питания и суточная потребность в энергии и нутриентах; четвёртый шаг — справка по противопоказаниям, схеме внедрения питания и осложнениям. Любой шаг можно пропустить или сразу перейти к нему по номеру вверху.</p>'));
+  const dots=h('<div class="seg" id="ndots">'+[1,2,3,4].map(function(i){return '<button type="button" data-s="'+i+'">'+i+'</button>';}).join('')+'</div>');
+  body.appendChild(dots);
+  const cont=h('<div></div>');body.appendChild(cont);
+  const nav=h('<div class="wznav"><button class="btn ghost" type="button" id="nb">← Назад</button><button class="btn ghost" type="button" id="ns">Пропустить</button><button class="btn" type="button" id="nn">Далее →</button></div>');
+  body.appendChild(nav);
+  const back=nav.querySelector('#nb'),skip=nav.querySelector('#ns'),next=nav.querySelector('#nn');
+  dots.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){step=+b.dataset.s;render();});});
+  back.addEventListener('click',function(){if(step>1){step--;render();}});
+  function go(){if(step<4){step++;render();}}
+  skip.addEventListener('click',go);next.addEventListener('click',go);
+  function st1(c){
+    c.appendChild(h('<div class="steptitle">Шаг 1. Шкала NUTRIC: риск неблагоприятного исхода, связанный с питанием</div>'));
+    mkSlider(c,'Возраст',18,100,1,S.age,'лет',function(v){S.age=v;calc();},S.age);
+    mkSlider(c,'APACHE II',0,40,1,S.ap,'',function(v){S.ap=v;calc();},S.ap);
+    mkSlider(c,'SOFA',0,24,1,S.sofa,'',function(v){S.sofa=v;calc();},S.sofa);
+    mkSlider(c,'Число сопутствующих заболеваний',0,4,1,S.com,'',function(v){S.com=v;calc();},S.com);
+    mkSlider(c,'Дни от госпитализации до ОРИТ',0,14,1,S.days,'',function(v){S.days=v;calc();},S.days);
+    const o=h('<div class="cards"></div>');c.appendChild(o);S._n1=o;
+    const b=h('<div></div>');c.appendChild(b);S._bar=mkBar(b,[{v:0,end:3,color:'#43a047'},{v:3,end:5,color:'#f0a30a'},{v:5,end:9,color:'#e53935'}]);
+  }
+  function st2(c){
+    c.appendChild(h('<div class="steptitle">Шаг 2. Степень недостаточности питания. Пустое поле — показатель не оценивали</div>'));
+    mkSeg(c,'Альбумин',[{v:1,l:'Оценивали'},{v:0,l:'Не оценивали'}],S.albE,function(v){S.albE=+v;render();});
+    if(S.albE)mkSlider(c,'Альбумин',10,60,1,S.alb,'г/л',function(v){S.alb=v;calc();},S.alb);
+    mkSeg(c,'Трансферрин',[{v:1,l:'Оценивали'},{v:0,l:'Не оценивали'}],S.trfE,function(v){S.trfE=+v;render();});
+    if(S.trfE)mkSlider(c,'Трансферрин',0.3,4,0.1,S.trf,'г/л',function(v){S.trf=v;calc();},S.trf);
+    mkSeg(c,'Лимфоциты',[{v:1,l:'Оценивали'},{v:0,l:'Не оценивали'}],S.lymE,function(v){S.lymE=+v;render();});
+    if(S.lymE)mkSlider(c,'Лимфоциты',0.1,5,0.1,S.lym,'×10⁹/л',function(v){S.lym=v;calc();},S.lym);
+    const o=h('<div class="cards"></div>');c.appendChild(o);S._n2=o;
+  }
+  function st3(c){
+    c.appendChild(h('<div class="steptitle">Шаг 3. Метаболические потребности</div>'));
+    mkSeg(c,'Пол',[{v:'m',l:'Мужской'},{v:'f',l:'Женский'}],S.sex,function(v){S.sex=v;calc();});
+    mkSlider(c,'Вес',30,200,0.5,S.w,'кг',function(v){S.w=v;calc();},S.w);
+    mkSlider(c,'Рост',100,220,1,S.h,'см',function(v){S.h=v;calc();},S.h);
+    mkSlider(c,'Температура (фактор +0,1 за каждый °C выше 37)',34,41,0.1,S.temp,'°C',function(v){S.temp=v;calc();},S.temp);
+    mkSeg(c,'Фактор активности',[{v:'1.1',l:'Постельный 1,1'},{v:'1.2',l:'Полупостельный 1,2'},{v:'1.3',l:'Ходячий 1,3'}],S.fa,function(v){S.fa=v;calc();});
+    mkSeg(c,'Фактор повреждения',[{v:'1.0',l:'Без осложнений 1,0'},{v:'1.1',l:'Операция без осложнений, ВЗК 1,1'},{v:'1.2',l:'Переломы, онкология, трансплантация 1,2'},{v:'1.25',l:'Лейкемия, отёчный панкреатит 1,25'},{v:'1.3',l:'Сепсис 1,3'},{v:'1.4',l:'Перитонит, некротизирующий панкреатит 1,4'},{v:'1.5',l:'Политравма 1,5'},{v:'1.6',l:'Политравма с сепсисом 1,6'},{v:'1.7',l:'Ожоги 1,7–2,0'}],S.fp,function(v){S.fp=v;calc();});
+    mkSeg(c,'ИВЛ (показать Penn State 2003b для сравнения)',[{v:1,l:'Да'},{v:0,l:'Нет'}],S.ivl,function(v){S.ivl=+v;render();});
+    if(S.ivl)mkSlider(c,'Минутная вентиляция (VE)',4,30,0.5,S.ve,'л/мин',function(v){S.ve=v;calc();},S.ve);
+    const o=h('<div class="cards"></div>');c.appendChild(o);S._n3=o;
+  }
+  function st4(c){
+    c.appendChild(h('<h4>Противопоказания к нутритивной поддержке</h4><h5>Общие</h5><ul class="tight"><li>Тяжёлая некупируемая гипоксемия: PaO₂ менее 60 мм рт. ст. при возрастающих значениях FiO₂ (70% и более).</li><li>Рефрактерный шок: мраморные конечности, симптом сосудистого пятна более 3 с, лактат более 3 ммоль/л, pH &lt;7,2, a–v ΔPCO₂ &gt;6 мм рт. ст.</li><li>Гиперкапния: PaCO₂ &gt;80 мм рт. ст.</li><li>Непереносимость сред для проведения нутритивной поддержки.</li></ul><h5>К парентеральному питанию</h5><ul class="tight"><li>Гипергидратация</li><li>Коагулопатия потребления</li><li>Отёк лёгких</li><li>Декомпенсированная сердечная недостаточность</li><li>Кома неясной этиологии</li><li>Гипертриглицеридемия более 12 ммоль/л (для жировых эмульсий)</li><li>Тяжёлая печёночная и/или почечная недостаточность</li></ul><h5>К энтеральному питанию</h5><ul class="tight"><li>Механическая кишечная непроходимость</li><li>Мезентериальная ишемия</li><li>Продолжающееся желудочно-кишечное кровотечение</li><li>Перфорация кишки или несостоятельность анастомоза</li><li>Высокий свищ тонкой кишки (возможно энтеральное питание через зонд, установленный ниже свища)</li></ul>'));
+    c.appendChild(h('<h4>Схема внедрения ранней нутритивной поддержки</h4><ul class="tight"><li><b>Шаг 1.</b> Есть противопоказания? Да → повторная оценка через 24 ч. Нет → шаг 2.</li><li><b>Шаг 2.</b> ЭД типа Стандарт: 25–30 мл/ч на 12 ч.</li><li><b>Шаг 3.</b> Большой сброс по зонду/стоме и/или диарея? Нет → шаг 4. Да → шаг 6.</li><li><b>Шаг 4.</b> ЭД типа Стандарт: 50–75 мл/ч на 12–16 ч.</li><li><b>Шаг 5.</b> ЭД типа Стандарт + Энергия (Файбер): 75–100 мл/ч на 12–16 ч.</li><li><b>Шаг 6.</b> ЭД типа Пептид: 25–30 мл/ч на 12 ч.</li><li><b>Шаг 7.</b> Сброс/диарея? Нет → шаг 8. Да → шаг 9.</li><li><b>Шаг 8.</b> ЭД типа Пептид: 50–75 мл/ч на 12–16 ч, затем переход на шаг 4.</li><li><b>Шаг 9.</b> Парентеральное питание.</li></ul><p class="small">ЭД — энтеральная диета (питательная смесь).</p>'));
+    c.appendChild(h('<h4>Осложнения энтерального питания</h4><h5>Сброс по зонду: «правило трёх пятёрок»</h5><ul class="tight"><li>Промыть зонд 5 мл физиологического раствора.</li><li>На 5 минут зонд закрыть.</li><li>На 5 минут зонд открыть.</li></ul><p class="small">Если сброс большой — уменьшить скорость введения питательной смеси вдвое.</p><h5>Диарея: алгоритм ведения</h5><ul class="tight"><li>Снизить объём энтерального питания на 50%</li><li>Снизить осмолярность готовой смеси (не более 300 мосмоль/л)</li><li>Включить в состав питания смеси типа Файбер</li><li>Добавить к терапии ферменты</li></ul><h5>Оценка ответа через 24–48 ч</h5><p class="small"><b>Ответ есть:</b> продолжить питание смесью типа Файбер 500–1000 мл/сут с постепенным увеличением объёма; ферменты ещё 5–7 суток.<br><b>Ответа нет:</b> тест на цитотоксин; минимальное (100–500 мл) энтеральное питание с низкой осмолярностью; ванкомицин 250–500 мг каждые 6 ч per os либо метронидазол 500 мг каждые 8 ч per os (флакон антибиотика развести в стакане воды и ввести в зонд); возможно совместное применение.</p>'));
+  }
+  function calc(){
+    if(S._n1){
+      let sc=0;
+      sc+=S.age<=50?0:S.age<=75?1:2;
+      sc+=S.ap<20?0:S.ap<28?1:2;
+      sc+=S.sofa<6?0:S.sofa<10?1:2;
+      sc+=S.com<2?0:1;
+      sc+=S.days<1?0:1;
+      S._bar.set(sc);
+      S._n1.innerHTML=cardHtml([
+        {v:sc,u:'из 9',l:'mNUTRIC (без интерлейкина-6)',big:true},
+        {v:sc>=5?'Высокий':'Низкий',u:'',l:'Риск неблагоприятного исхода'}
+      ]);
+    }
+    if(S._n2){
+      let sum=0,n=0;
+      if(S.albE){sum+=S.alb>=35?0:S.alb>=28?1:S.alb>=21?2:3;n++;}
+      if(S.trfE){sum+=S.trf>=2?0:S.trf>=1.6?1:S.trf>=1?2:3;n++;}
+      if(S.lymE){sum+=S.lym>=1.5?0:S.lym>=1.2?1:S.lym>=0.8?2:3;n++;}
+      const avg=n?sum/n:null;
+      const deg=avg===null?'—':avg<=0?'Норма':avg<=1?'Лёгкая':avg<=2?'Средняя':'Тяжёлая';
+      S._n2.innerHTML=cardHtml([
+        {v:deg,u:'',l:'Степень недостаточности питания',big:true},
+        {v:avg===null?'—':fmt(avg,1),u:'балла',l:'Средний балл по оценённым показателям'}
+      ]);
+    }
+    if(S._n3){
+      const w=S.w,hh=S.h,a=S.age;
+      const bm=S.sex==='m'?66.47+13.75*w+5.003*hh-6.755*a:655.1+9.563*w+1.85*hh-4.676*a;
+      const tf=1+0.1*Math.max(0,S.temp-37);
+      const en=bm*(+S.fa)*(+S.fp)*tf;
+      let items=[
+        {v:fmt(en,0),u:'ккал/сут',l:'Истинная энергопотребность',big:true},
+        {v:fmt(en/6/4,0),u:'г/сут',l:'Белки (1/6 энергии)'},
+        {v:fmt(en/3/9,0),u:'г/сут',l:'Липиды (1/3 энергии)'},
+        {v:fmt(en/2/4,0),u:'г/сут',l:'Углеводы (1/2 энергии)'},
+        {v:fmt(bm,0),u:'ккал/сут',l:'Основной обмен (Харрис–Бенедикт)'},
+        {v:fmt(tf,1),u:'×',l:'Температурный фактор'}
+      ];
+      if(S.ivl){
+        const ps=0.96*bm+0.24*S.ve*1.44+90;
+        items.push({v:fmt(ps,0),u:'ккал/сут',l:'Penn State 2003b (ориентир при ИВЛ)'});
+      }
+      S._n3.innerHTML=cardHtml(items);
+    }
+  }
+  function render(){
+    back.disabled=step===1;next.disabled=step===4;
+    skip.style.display=step===4?'none':'';
+    dots.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===step);});
+    cont.innerHTML='';
+    [st1,st2,st3,st4][step-1](cont);
+    calc();
+  }
+  render();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. NUTRIC: Heyland et al., 2011, без интерлейкина-6 (Rahman et al., 2016): высокий риск при ≥5 из 9; высокий балл означает, что пациент скорее выиграет от достижения целевой энергии и белка. APACHE II: Knaus et al., 1985; берутся худшие значения за первые 24 ч в ОРИТ, креатинин в мкмоль/л. Степень недостаточности питания определяется по сумме баллов (норма 0, лёгкая 1, средняя 2, тяжёлая 3 за каждый оценённый показатель): средний балл до 1,0 — лёгкая, до 2,0 — средняя, выше 2,0 — тяжёлая; альбумин, трансферрин и лимфоциты у пациентов ОРИТ сильно зависят от воспаления и гидратации, поэтому отражают тяжесть состояния не меньше, чем питание. Основной обмен рассчитан по Харрису–Бенедикту (по фактической массе, у пациентов с ожирением завышает потребность), энергопотребность = ОО × ФА × ТФ × ФП (по Лонгу); температурный фактор +0,1 на каждый градус выше 37 °C. Оценки ФА и ФП можно исправить вручную. Пациентам на ИВЛ для сравнения дополнительно показано уравнение Penn State 2003b (при возрасте ≥60 лет и ИМТ ≥30 — модифицированное, 2010). Непрямая калориметрия точнее любой формулы; в первые сутки острой фазы не превышайте 70% расчётной потребности и наращивайте питание постепенно.</div>'));
+}
+/* ---------- 4T ---------- */
+function build4T(body){
+  body.appendChild(h('<p class="hint">Каждый признак оценивают от 0 до 2. Двигайте ползунки: итог и вероятность пересчитываются сразу.</p>'));
+  const g1=group('1. Тромбоцитопения (Thrombocytopenia)');body.appendChild(g1);
+  const s1=mkSlider(g1.querySelector('.gbody'),'Падение тромбоцитов и минимум',0,2,1,1,'',calc,1);
+  g1.querySelector('.gbody').appendChild(h('<div class="ticks"><span>нет падения</span><span>умеренное</span><span>резкое &lt;20</span></div>'));
+  const g2=group('2. Сроки снижения (Timing)');body.appendChild(g2);
+  const s2=mkSlider(g2.querySelector('.gbody'),'Сроки от начала гепарина',0,2,1,1,'',calc,1);
+  const g3=group('3. Тромбоз и другие последствия (Thrombosis)');body.appendChild(g3);
+  const s3=mkSlider(g3.querySelector('.gbody'),'Тромбоз, некроз кожи, системная реакция',0,2,1,0,'',calc,0);
+  const g4=group('4. Другие причины (oTher causes)');body.appendChild(g4);
+  const s4=mkSlider(g4.querySelector('.gbody'),'Есть явная альтернативная причина',0,2,1,1,'',calc,1);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[{v:0,end:4,color:'#43a047'},{v:4,end:6,color:'#f0a30a'},{v:6,end:8,color:'#e53935'}]);
+  const res=h('<div></div>');body.appendChild(res);
+  function calc(){
+    const t=s1.get()+s2.get()+s3.get()+s4.get();
+    bar.set(t);
+    out.innerHTML=cardHtml([{v:t,u:'из 8',l:'Итог по шкале 4T',big:true}]);
+    res.innerHTML=t<=3?'<div class="okbox"><b>Низкая вероятность (0–3 балла).</b> ГИТ маловероятна (&lt;5%): антикоагуляцию гепарином можно продолжать, тесты обычно не нужны.</div>':t<=5?'<div class="warnbox"><b>Промежуточная вероятность (4–5 баллов).</b> Требуется лабораторное подтверждение: иммунологический тест на антитела к комплексу PF4-гепарин, при необходимости функциональный тест. Гепарин приостановить или заменить до результата.</div>':'<div class="errbox"><b>Высокая вероятность (6–8 баллов).</b> Отменить все формы гепарина, начать альтернативный антикоагулянт, выполнить тест на антитела к PF4-гепарин.</div>';
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. Шкала: Lo et al., J Thromb Haemost, 2006. Применяют при подозрении на ГИТ у пациента, получающего или недавно получавшего гепарин (нефракционированный или низкомолекулярный). Результат даёт только предтестовую вероятность: низкая сумма (0–3) хорошо исключает ГИТ, а промежуточная и высокая требуют лабораторного подтверждения (иммунологический тест на антитела к комплексу PF4-гепарин, при необходимости функциональный тест). Вероятности по группам приблизительные и различаются в исследованиях. Тактику (отмена гепарина, выбор другого антикоагулянта) определяет врач. Шкала хуже работает у пациентов после кардиохирургии и в отделениях интенсивной терапии, где у тромбоцитопении много других причин.</div>'));
+}
+/* ---------- ШКГ ---------- */
+function buildGCS(body){
+  body.appendChild(h('<p class="hint">Оцените три реакции по лучшему ответу пациента: двигайте ползунки, итоговый балл и степень нарушения сознания пересчитываются сразу.</p>'));
+  const S={tub:0};
+  const g1=group('Открывание глаз (E)');body.appendChild(g1);
+  const E=mkSlider(g1.querySelector('.gbody'),'1 — не открывает · 2 — на боль · 3 — на голос · 4 — спонтанно',1,4,1,4,'',calc,4);
+  const g2=group('Речевая реакция (V)');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const tb=mkSeg(b2,'Пациент',[{v:0,l:'Говорит'},{v:1,l:'Интубирован или не может говорить'}],0,function(v){S.tub=+v;calc();});
+  b2.appendChild(h('<p class="hint" id="gcshint">Речь не оценивается: отмечают «T», в сумме используется 1 балл.</p>'));
+  const V=mkSlider(b2,'1 — нет · 2 — неясные звуки · 3 — отдельные слова · 4 — дезориентирован · 5 — ориентирован',1,5,1,5,'',calc,5);
+  const g3=group('Двигательная реакция (M)');body.appendChild(g3);
+  const M=mkSlider(g3.querySelector('.gbody'),'1 — нет · 2 — разгибание · 3 — сгибание · 4 — отдёргивает · 5 — локализует · 6 — по команде',1,6,1,6,'',calc,6);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[{v:3,end:9,color:'#e53935'},{v:9,end:13,color:'#f0a30a'},{v:13,end:15,color:'#43a047'}]);
+  const res=h('<div class="cards"></div>');body.appendChild(res);
+  function calc(){
+    const total=E.get()+(S.tub?1:V.get())+M.get();
+    bar.set(total);
+    const deg=total===15?'Ясное сознание':total>=13?'Оглушение':total>=9?'Сопор':'Кома';
+    const sofa=total===15?0:total>=13?1:total>=10?2:total>=6?3:4;
+    out.innerHTML=cardHtml([{v:(S.tub?'E'+E.get()+' VT M'+M.get():total),u:S.tub?'':'из 15',l:'Итог по шкале Глазго'+(S.tub?' (интубирован)':''),big:true}]);
+    res.innerHTML=cardHtml([
+      {v:deg,u:'',l:'Степень нарушения сознания'},
+      {v:sofa,u:'балла',l:'Балл ШКГ для SOFA'}
+    ]);
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. Этот вариант шкалы подходит для взрослых и детей старше 4 лет; у детей до 4 лет используют адаптированные варианты. Оценивайте лучший ответ пациента, при необходимости используя болевой стимул. У интубированных речь оценить нельзя: её отмечают «T» (например, E4 VT M6). У седированных обычно берут оценку до седации. Градации оглушения, сопора и комы по баллам даны по принятому в отечественной практике варианту; это ориентир, а не диагноз. Для смерти мозга нужны отдельные клинические критерии. Балл для SOFA: 15 даёт 0, 13–14 даёт 1, 10–12 даёт 2, 6–9 даёт 3, меньше 6 даёт 4.</div>'));
+}
+/* ---------- FOUR ---------- */
+function buildFOUR(body){
+  body.appendChild(h('<p class="hint">Оценка сознания по четырём компонентам: глаза, движения, рефлексы ствола и дыхание. Речь не нужна, поэтому шкала применима у интубированных пациентов. Двигайте ползунки: итог и интерпретация пересчитываются сразу.</p>'));
+  const g1=group('Реакция глаз (E)');body.appendChild(g1);
+  const E=mkSlider(g1.querySelector('.gbody'),'0 — отёк век не позволяет · 1 — открытые, не следят · 2 — следят ≥1 пути · 3 — следят 2 путями · 4 — следят и моргают по команде',0,4,1,4,'',calc,4);
+  const g2=group('Двигательная реакция (M)');body.appendChild(g2);
+  const M=mkSlider(g2.querySelector('.gbody'),'0 — нет или поза декортикации на боль · 1 — патологическое разгибание · 2 — отдёргивание от боли · 3 — локализует боль · 4 — движения по команде',0,4,1,4,'',calc,4);
+  const g3=group('Рефлексы ствола мозга (B)');body.appendChild(g3);
+  const B=mkSlider(g3.querySelector('.gbody'),'0 — зрачки и роговичный рефлекс отсутствуют · 1 — зрачки фиксированы, роговичный есть · 2 — один зрачок фиксирован · 3 — зрачки и рефлексы живы · 4 — зрачки и рефлексы живы, кашлевой есть',0,4,1,4,'',calc,4);
+  const g4=group('Дыхание (R)');body.appendChild(g4);
+  const R=mkSlider(g4.querySelector('.gbody'),'0 — ИВЛ с асинхронией · 1 — ИВЛ, синхронен · 2 — самостоятельное, не синхронно с аппаратом · 3 — превышает ритм аппарата · 4 — дышит сам',0,4,1,4,'',calc,4);
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const barEl=h('<div></div>');body.appendChild(barEl);
+  const bar=mkBar(barEl,[{v:0,end:5,color:'#e53935'},{v:5,end:9,color:'#ef6c00'},{v:9,end:13,color:'#f0a30a'},{v:13,end:17,color:'#43a047'}]);
+  const res=h('<div class="cards"></div>');body.appendChild(res);
+  function calc(){
+    const t=E.get()+M.get()+B.get()+R.get();
+    bar.set(t);
+    const deg=t===16?'Без нарушения сознания':t>=13?'Оглушение':t>=9?'Сопор':t>=5?'Кома':'Глубокая кома';
+    out.innerHTML=cardHtml([{v:t,u:'из 16',l:'Итог по шкале FOUR',big:true}]);
+    res.innerHTML=cardHtml([
+      {v:E.get(),u:'',l:'Глаза (E)'},{v:M.get(),u:'',l:'Движения (M)'},
+      {v:B.get(),u:'',l:'Ствол (B)'},{v:R.get(),u:'',l:'Дыхание (R)'},
+      {v:deg,u:'',l:'Степень нарушения сознания',big:true}
+    ]);
+  }
+  calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. Шкала: Wijdicks et al., Ann Neurol, 2005. Каждый компонент оценивают от 0 до 4, сумма от 0 до 16: чем меньше сумма, тем глубже нарушение сознания. Оценивают лучший ответ пациента; для боли используют стандартный болевой стимул. Рефлексы ствола и дыхание у интубированных оценивают по зрачкам, роговичному и кашлевому рефлексам и по соотношению с ритмом аппарата. Градации по сумме баллов даны по принятому в отечественной практике варианту; это ориентир, а не диагноз. По возможности у седированных берут оценку до седации. Диагноз смерти мозга ставят только по формальным клиническим критериям.</div>'));
+}
+
+/* ---------- Сода: объём раствора NaHCO₃ ---------- */
+function buildSoda(body){
+  body.appendChild(h('<p class="hint">Двигайте ползунки: объём раствора пересчитывается сразу. Концентрация выбирается кнопками: 2%, 4% или 5%.</p>'));
+  const S={mode:'be',tbe:'-5',conc:'4'};
+  const g1=group('Показатели КЩР');body.appendChild(g1);const b1=g1.querySelector('.gbody');
+  mkSeg(b1,'Ввод показателя КЩР',[{v:'be',l:'По избытку оснований (BE)'},{v:'hco',l:'По бикарбонату (HCO₃⁻)'}],S.mode,function(v){S.mode=v;render();calc();});
+  const wrap1=h('<div id="sodamode"></div>');b1.appendChild(wrap1);
+  const g2=group('Пациент и раствор');body.appendChild(g2);const b2=g2.querySelector('.gbody');
+  const W=mkSlider(b2,'Вес пациента',3,200,0.5,70,'кг',calc,70);
+  const C=mkSeg(b2,'Концентрация раствора бикарбоната',[{v:'2',l:'2%'},{v:'4',l:'4%'},{v:'5',l:'5%'}],S.conc,function(v){S.conc=v;calc();});
+  const out=h('<div class="cards"></div>');body.appendChild(out);
+  const out2=h('<div class="cards"></div>');body.appendChild(out2);
+  const formEl=h('<div class="formula"></div>');body.appendChild(formEl);
+  const warnEl=h('<div></div>');body.appendChild(warnEl);
+  let BE=null,HCO=null;
+  function render(){
+    wrap1.innerHTML='';
+    if(S.mode==='be'){
+      BE=mkSlider(wrap1,'BE (избыток оснований)',-30,10,0.5,-10,'ммоль/л',calc,-10);
+      mkSeg(wrap1,'Целевой BE (прекратить при достижении)',[{v:'-5',l:'−5'},{v:'-2.5',l:'−2,5'},{v:'0',l:'0'}],S.tbe,function(v){S.tbe=v;calc();});
+    } else {
+      HCO=mkSlider(wrap1,'HCO₃⁻ (бикарбонат плазмы)',4,36,0.5,15,'ммоль/л',calc,15);
+    }
+  }
+  function concFactor(){return {'2':0.238,'4':0.476,'5':0.595}[S.conc];}
+  function calc(){
+    let dbe;
+    if(S.mode==='be'){dbe=S.tbe==='0'?0-BE.get():S.tbe==='-2.5'?-2.5-BE.get():-5-BE.get();}
+    else {dbe=24-HCO.get();}
+    const mmol=Math.max(0,0.3*dbe*W.get());
+    const vol=mmol/concFactor();
+    const osm={'2':476,'4':952,'5':1190}[S.conc];
+    out.innerHTML=cardHtml([
+      {v:fmt(vol,0),u:'мл',l:'Объём раствора '+S.conc+'% NaHCO₃ (полная доза)',big:true},
+      {v:fmt(vol/2,0),u:'мл',l:'Половина дозы: ввести сейчас, затем КЩР через 30–60 мин'}
+    ]);
+    out2.innerHTML=cardHtml([
+      {v:fmt(mmol,0),u:'ммоль',l:'Требуется NaHCO₃'},
+      {v:fmt(dbe,1),u:'ммоль/л',l:'ΔBE к цели ('+(S.mode==='be'?'BE цели '+fmt(+S.tbe,1).replace('-','−'):'24 − HCO₃⁻')+')'},
+      {v:fmt(mmol,0),u:'ммоль',l:'Натриевая нагрузка (Na⁺)'},
+      {v:osm,u:'мОсм/л',l:'Осмолярность раствора'}
+    ]);
+    if(S.mode==='be'){
+      formEl.textContent='ммоль = 0,3 × ΔBE × вес = 0,3 × '+fmt(dbe,1).replace('-','−')+' × '+fmt(W.get(),1)+' = '+fmt(mmol,1)+' ммоль; объём = '+fmt(mmol,1)+' / '+fmt(concFactor(),3).replace('.',',')+' = '+fmt(vol,1)+' мл';
+    } else {
+      formEl.textContent='дефицит = 24 − HCO₃⁻ = '+fmt(24-HCO.get(),1).replace('-','−')+'; ммоль = 0,3 × дефицит × вес = '+fmt(mmol,1)+' ммоль; объём = '+fmt(vol,1)+' мл';
+    }
+    let w='';
+    if(dbe<=0)w='<div class="errbox"><b>Бикарбонат не показан:</b> '+(S.mode==='be'?'BE уже на целевом уровне или выше':'HCO₃⁻ ≥ 24 ммоль/л')+'. Калькулятор показывает нулевой объём.</div>';
+    if(dbe>10)w+='<div class="warnbox"><b>Дефицит оснований большой.</b> Не вводите весь объём сразу: первую половину — медленно, затем контроль КЩР через 30–60 минут и повторный расчёт.</div>';
+    warnEl.innerHTML=w;
+  }
+  render();calc();
+  body.appendChild(h('<div class="note">Учебный расчёт, не заменяет клиническое решение. 0,3 — объём распределения бикарбоната как доля массы тела (внеклеточная вода); у детей может применяться 0,3–0,5 по протоколу отделения. Молярность: 2% ≈ 0,24 ммоль/мл (238 ммоль/л), 4% ≈ 0,48 ммоль/мл (476 ммоль/л), 5% ≈ 0,6 ммоль/мл (595 ммоль/л). Растворы 4% и 5% гипертоничны; изотоничный раствор ≈1,4%. При лактат-ацидозе и диабетическом кетоацидозе бикарбонат обычно не показан; возможное показание — pH &lt;6,9 при ДКА. Не смешивать с препаратами кальция в одной линии: образуется нерастворимый осадок. Быстрое введение может вызывать гипернатриемию, гиперкапнию (поэтому важна адекватная вентиляция), гипокалиемию и парадоксальное внутриклеточное закисление. Скорость: обычно не более 1 ммоль/кг/ч; остановка введения при достигнутом целевом BE.</div>'));
+}
+/* ---------- реестр, роутер, темы ---------- */
+const MAINCARDS=[
+  {id:'bmi',t:'Индекс массы тела (ИМТ)',d:'Рост, вес, шкала ВОЗ и вес, соответствующий нужному ИМТ.',k:'имт вес рост ожирение индекс массы тела bmi'},
+  {id:'fick',t:'Сердечный индекс по Фику',d:'СИ, СВ, УО и УИ по гемоглобину, сатурации, росту, весу и ЧСС.',k:'фик фика сердечный индекс выброс опсс олсс гемодинамика'},
+  {id:'gfr',t:'СКФ и стадия ХБП',d:'CKD-EPI 2021 и 2009, MDRD, Кокрофт–Голт и стадия ХБП.',k:'скф кдк хбп креатинин клубочковая фильтрация почки ckd epi mdrd кокрофт'},
+  {id:'nomo',t:'Инотропы: сколько набрать (номограмма)',d:'Сколько мл адреналина, мезатона, норадреналина, допамина и добутамина набрать в шприц 50 мл по весу пациента.',k:'инотропы адреналин мезатон норадреналин допамин добутамин шприц номограмма набрать'},
+  {id:'rate',t:'Инотропы: скорость и доза',d:'Доза в мкг/кг/мин при заданной скорости дозатора для шприца 50 или 20 мл и обратный расчёт скорости.',k:'инотропы скорость доза дозатор адреналин допамин норадреналин добутамин мезатон'},
+  {id:'pe',t:'Риск ранней смерти при ТЭЛА',d:'Классификация пациентов с острой ЛЭ на основании риска ранней смерти. Тактика ведения.',k:'тэла лэ эмболия лёгочная тромбоэмболия pesi spesi риск тромболизис'},
+  {id:'sofa',t:'Шкала SOFA',d:'Органная дисфункция по шести системам, итоговый балл и ориентир по смертности.',k:'sofa софа органная дисфункция сепсис балл орит'},
+  {id:'nut',t:'Нутритивный статус',d:'NUTRIC (с APACHE II и SOFA), степень недостаточности питания, энергопотребность и потребность в белках, липидах и углеводах.',k:'нутритивный nutric питание энергия белки липиды углеводы апаче apache нутриция'},
+  {id:'t4',t:'Шкала 4T: гепарин-индуцированная тромбоцитопения (ГИТ)',d:'Предтестовая вероятность ГИТ по четырём признакам: падение тромбоцитов, сроки, тромбоз, другие причины. Сумма от 0 до 8.',k:'4t гит тромбоцитопения гепарин.hit тромбоз pf4'},
+  {id:'gcs',t:'Шкала комы Глазго (ШКГ)',d:'Открывание глаз, речь и движения: итоговый балл для взрослых и детей старше 4 лет, степень нарушения сознания и балл для SOFA.',k:'глазго шкг кома сознание гшк gcs софа'},
+  {id:'four',t:'Шкала FOUR',d:'Оценка сознания без речи: глаза, движения, рефлексы ствола и дыхание. Сумма от 0 до 16, подходит для интубированных пациентов.',k:'four сознание кома интубация глаз'},
+  {id:'soda',t:'Сода: объём раствора NaHCO₃',d:'Сколько миллилитров 2%, 4% или 5% бикарбоната натрия ввести по дефициту оснований (BE) или HCO₃⁻, с натриевой нагрузкой и осмолярностью.',k:'сода бикарбонат кщр ацидоз nahco3 натрия гидрокарбонат дефицит оснований be'}
+];
+const BUILDERS={bmi:buildBMI,fick:buildFick,gfr:buildGFR,nomo:buildNomogram,rate:buildRateDose,pe:buildPE,sofa:buildSOFA,nut:buildNutric,t4:build4T,gcs:buildGCS,four:buildFOUR,soda:buildSoda};
+const NOTES={bmi:'Шкала ВОЗ для взрослых от 18 лет. ИМТ не учитывает мышечную массу, возраст и пол, поэтому это ориентир, а не диагноз и не цель.',
+  fick:'',gfr:'',nomo:'',rate:'',pe:'',sofa:'',nut:'',t4:'',gcs:'',four:'',soda:''};
+function page(def){
+  const p=h('<section class="page hide" id="p-'+def.id+'"><div class="top"><a class="back" href="#main">← Все калькуляторы</a><h1>'+def.t+'</h1><p class="desc">'+def.d+'</p></div><div class="body"></div>'+(NOTES[def.id]?'<div class="note">'+NOTES[def.id]+'</div>':'')+'</section>');
+  BUILDERS[def.id](p.querySelector('.body'));
+  return p;
+}
+(function init(){
+  (function theme(){
+    const q=new URLSearchParams(location.search).get('theme');
+    if(q==='dark'||q==='light'){document.documentElement.dataset.theme=q;return;}
+    const tg=window.Telegram&&window.Telegram.WebApp;
+    if(tg&&tg.colorScheme){
+      document.documentElement.dataset.theme=tg.colorScheme;
+      if(tg.onEvent)tg.onEvent('themeChanged',function(){document.documentElement.dataset.theme=tg.colorScheme;});
+    }
+  })();
+  const pages=document.getElementById('pages');
+  MAINCARDS.forEach(function(d){pages.appendChild(page(d));});
+  const grid=document.getElementById('grid'),qi=document.getElementById('q');
+  function renderMain(q){
+    const list=MAINCARDS.filter(function(c){return !q||(c.t+' '+c.d+' '+c.k).toLowerCase().indexOf(q.toLowerCase())>=0;});
+    grid.innerHTML=list.map(function(c){return '<a class="mcard" href="#c='+c.id+'"><div class="mt">'+c.t+'</div><div class="md">'+c.d+'</div><div class="mo">Открыть →</div></a>';}).join('')
+      ||'<div class="empty">Ничего не найдено. Попробуйте другое слово или сокращение.</div>';
+  }
+  qi.addEventListener('input',function(){
+    renderMain(qi.value.trim());
+    document.querySelector('.searchbox').classList.toggle('has',!!qi.value);
+  });
+  document.getElementById('qclear').addEventListener('click',function(){qi.value='';renderMain('');document.querySelector('.searchbox').classList.remove('has');qi.focus();});
+  renderMain('');
+  function route(){
+    const m=(location.hash||'').match(/^#c=([a-z0-9]+)$/);
+    const el=m?document.getElementById('p-'+m[1]):null;
+    document.querySelectorAll('.page').forEach(function(p){p.classList.add('hide');});
+    if(el){document.getElementById('main').classList.add('hide');el.classList.remove('hide');}
+    else{document.getElementById('main').classList.remove('hide');}
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+  route();
+})();
+</script>
+</body>
+</html>
